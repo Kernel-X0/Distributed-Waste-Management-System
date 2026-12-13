@@ -97,7 +97,7 @@ event types must be ignored by clients.
   "version": 4,
   "occurred_at": "2026-12-12T10:00:00Z",
   "tenant_id": "district-example",
-  "data": { "status": "IN_PROGRESS" }
+  "data": { "state": "IN_PROGRESS" }
 }
 ```
 
@@ -108,7 +108,7 @@ event types must be ignored by clients.
 | `entity_id`, `version` | The changed object and its per-object version. Discard an event whose `version` is not higher than the one you already hold. |
 | `occurred_at` | Database time of the change, UTC. |
 | `tenant_id` | Informational; the server has already filtered by it. |
-| `data` | Event-specific payload. Its schema is owned by the producing service. |
+| `data` | Event-specific payload. Its schema is owned by the producing service, and its field names match that service's REST schema (for example `state` for SPF requests, as in PR #178). |
 
 All identifiers in the examples are fictional.
 
@@ -154,6 +154,12 @@ All identifiers in the examples are fictional.
 
 `invalid_message`, `unknown_topic`, `forbidden_topic`, `too_many_subscriptions`,
 `invalid_resume_position`, `renew_failed`.
+
+For a topic scoped to one object (`spf_requests/<request_id>`) the server
+answers `unknown_topic` both when the id does not exist and when it belongs to
+another tenant, so that the answer does not reveal whether the object exists.
+`forbidden_topic` is used for topics that exist for everyone but are not
+allowed for the caller's role.
 
 ## Configuration
 
