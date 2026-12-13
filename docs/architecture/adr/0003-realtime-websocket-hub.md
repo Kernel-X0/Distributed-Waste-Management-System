@@ -5,7 +5,7 @@
 - **Objective:** 3
 - **Features:** 36 (WebSocket hub), 37 (Redis fan-out and replay)
 - **Author:** MALOUM BRICE HAROLD — Software Engineering, ICT University (4th-year Bachelor) · GitHub: [Kernel-X0](https://github.com/Kernel-X0) · Student ID: ICTU20251263
-- **Module:** Feature 36, role DOC (claim to be posted as a Discussion before the pull request)
+- **Module:** Feature 36, role DOC. Claim: [Discussion #286](https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/286). Design discussion: [#288](https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/288)
 - **Number:** `0003` is provisional. ADR-0001 (authentication) and ADR-0002 (vector tiles) are referenced in open pull requests but are not on `main` yet; renumber on merge.
 - **Related:** [WebSocket API contract proposal (PR #193)](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/193), [JWT login and refresh (PR #98)](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/98), [Who publishes location events? (Discussion #196)](https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/196), [No machine login for background services (issue #250)](https://github.com/sas-bergson/Distributed-Waste-Management-System/issues/250)
 
@@ -69,7 +69,7 @@ marked **[needs confirmation]**.
 1. The client calls `POST /api/v1/realtime/tickets` with its normal
    `Authorization: Bearer <access token>`.
 2. The service verifies the token like every other service (RS256 via JWKS,
-   `iss = dwms-auth-service`, `aud = dwms-microservices`) and stores an opaque
+   `iss = dwms-auth-service`, `aud = dwms-microservices`, the values implemented in PR #98; PR #284 documents `dwms-gateway` and `dwms-services`, see the open questions). The service reads both values from configuration, so the final choice changes no code and stores an opaque
    random ticket (at least 256 bits) in Redis with a **30-second** lifetime,
    bound to the user, role and allowed tenants.
 3. The client opens `wss://<host>/ws?ticket=<ticket>`. The ticket is consumed
@@ -209,7 +209,9 @@ requests)**
 1. Gateway: can the Fastify gateway proxy WebSocket upgrades, and who owns it?
 2. Authentication: names of the tenant and role claims; lifetime of access
    tokens (15 or 60 minutes); machine identity for background services
-   (issue #250).
+   (issue #250); and the `iss` / `aud` values, which differ between the
+   implementation in PR #98 (`dwms-auth-service` / `dwms-microservices`) and
+   the reference in PR #284 (`dwms-gateway` / `dwms-services`).
 3. Producers: who writes the first events, and in which format? (Discussion
    #196.)
 4. Should SSE be added later as a fallback for networks that block WebSockets?
