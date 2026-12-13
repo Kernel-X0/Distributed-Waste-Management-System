@@ -15,7 +15,7 @@ they are specified here. The HTTP handshake contract is proposed in
 | Method and path | Purpose | Authentication |
 |---|---|---|
 | `POST /api/v1/realtime/tickets` | Obtain a single-use connection ticket. | `Authorization: Bearer <access token>` |
-| `GET /ws?ticket=<ticket>` | Upgrade to a WebSocket. | The ticket |
+| `GET /api/v1/realtime/ws?ticket=<ticket>` | Upgrade to a WebSocket. | The ticket |
 | `GET /healthz` | Liveness: `200 {"status":"ok","service":"realtime"}`. | None |
 
 ### Ticket response

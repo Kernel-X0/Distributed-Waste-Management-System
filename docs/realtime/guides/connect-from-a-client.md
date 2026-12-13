@@ -38,7 +38,7 @@ async function connect(lastStreamId?: string) {
   if (!res.ok) throw new Error(`ticket request failed: ${res.status}`);
   const { ticket } = await res.json();
 
-  const ws = new WebSocket(`wss://<HOST>/ws?ticket=${encodeURIComponent(ticket)}`);
+  const ws = new WebSocket(`wss://<HOST>/api/v1/realtime/ws?ticket=${encodeURIComponent(ticket)}`);
 
   ws.onopen = () => {
     ws.send(JSON.stringify({

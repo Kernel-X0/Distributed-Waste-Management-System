@@ -15,7 +15,7 @@ common failures.
 
 - Access to the running stack (`docker compose` locally, or the cluster).
 - The service listens on its internal port (`8004` by default) and is reached
-  by clients through the gateway at `/ws`.
+  by clients through the gateway at `/api/v1/realtime/ws`.
 
 ## Check health
 

@@ -51,7 +51,7 @@ marked **[needs confirmation]**.
 
 ### D2 — Topology: clients connect through the gateway; realtime validates the token itself
 
-- Public URL: `wss://<host>/ws`. The gateway proxies the upgrade to the
+- Public URL: `wss://<host>/api/v1/realtime/ws`, under the same `/api/v1` prefix as the authentication endpoints of PR #98 and as the ticket endpoint below. The gateway proxies the upgrade to the
   `realtime` service on its internal port (`8004`). The `8081` value in
   `.env.example` is dropped. **[needs confirmation: gateway owner]**
 - The gateway applies the `Origin` allow-list and connection rate limiting.
@@ -72,7 +72,7 @@ marked **[needs confirmation]**.
    `iss = dwms-auth-service`, `aud = dwms-microservices`, the values implemented in PR #98; PR #284 documents `dwms-gateway` and `dwms-services`, see the open questions). The service reads both values from configuration, so the final choice changes no code and stores an opaque
    random ticket (at least 256 bits) in Redis with a **30-second** lifetime,
    bound to the user, role and allowed tenants.
-3. The client opens `wss://<host>/ws?ticket=<ticket>`. The ticket is consumed
+3. The client opens `wss://<host>/api/v1/realtime/ws?ticket=<ticket>`. The ticket is consumed
    atomically (`GETDEL`), so it cannot be replayed. Because it is single-use and
    expires in seconds, it is acceptable in the URL even if a proxy logs it.
 4. The connection lives no longer than the access token it was created from.
@@ -214,7 +214,9 @@ requests)**
    the reference in PR #284 (`dwms-gateway` / `dwms-services`).
 3. Producers: who writes the first events, and in which format? (Discussion
    #196.)
-4. Should SSE be added later as a fallback for networks that block WebSockets?
+4. Which URL prefix is final? PR #98 uses `/api/v1/...`; the tenant-guard
+   test in PR #264 uses `/v1/api/realtime/ws`. This ADR follows PR #98.
+5. Should SSE be added later as a fallback for networks that block WebSockets?
 
 ## Alternatives considered
 
