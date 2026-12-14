@@ -34,6 +34,20 @@ export async function mustGetTicket(accessToken: string): Promise<string> {
   return body.ticket;
 }
 
+/** `POST /v1/api/requests` (PR #178): creates an SPF request in the caller's tenant. */
+export async function createRequestAs(
+  accessToken: string,
+  locationId: string,
+): Promise<{ id: string }> {
+  const res = await fetch(`${GATEWAY_URL}${PATHS.requests}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ location_id: locationId }),
+  });
+  if (res.status !== 201) throw new Error(`expected 201 creating a request, got ${res.status}`);
+  return (await res.json()) as { id: string };
+}
+
 /** A well-formed ticket value that was never issued (256 random bits, base64url). */
 export const unknownTicket = (): string => randomBytes(32).toString('base64url');
 

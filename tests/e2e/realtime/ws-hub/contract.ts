@@ -26,12 +26,20 @@ export const REALTIME_URL = process.env.DWMS_REALTIME_URL ?? 'http://localhost:8
 export const TOKEN_A = process.env.DWMS_TENANT_A_TOKEN;
 export const TOKEN_B = process.env.DWMS_TENANT_B_TOKEN;
 
+/**
+ * A waste location of tenant B with no active request, to create a real request in tenant B
+ * (a location may hold one active request, PR #178). Same variable as the Feature 41 suite.
+ */
+export const LOCATION_B = process.env.DWMS_TENANT_B_LOCATION_ID;
+
 /** Opaque tenant ids (tenant-guard.yaml `TenantId`). Used only to try to name another tenant. */
 export const TENANT_B_ID = process.env.DWMS_TENANT_B_ID ?? 'district-douala-01';
 
 /** True when the credentialed suites can run. */
 export const HAS_CREDENTIALS = Boolean(TOKEN_A);
 export const HAS_TWO_TENANTS = Boolean(TOKEN_A && TOKEN_B);
+/** True when a real request can be created in tenant B. */
+export const CAN_CREATE_B_REQUEST = Boolean(TOKEN_A && TOKEN_B && LOCATION_B);
 
 /** Slow cases (waiting for a ticket to expire) run only when asked for. */
 export const RUN_SLOW = process.env.DWMS_SLOW === '1';
@@ -50,6 +58,9 @@ export const PATHS = {
   tickets: `${PREFIX}/realtime/tickets`,
   ws: `${PREFIX}/realtime/ws`,
   health: '/healthz',
+  ready: '/readyz',
+  /** Requests API (PR #178). Its prefix is `/v1/api`, unlike the realtime paths above. */
+  requests: '/v1/api/requests',
 } as const;
 
 // ---------------------------------------------------------------------------

@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CAN_CREATE_B_REQUEST,
   CLOSE,
   HAS_CREDENTIALS,
   HAS_TWO_TENANTS,
   PROTOCOL_VERSION,
+  LOCATION_B,
   TENANT_B_ID,
   TOKEN_A,
   TOKEN_B,
 } from './contract';
-import { mustGetTicket, mustOpen, randomId, type Session } from './helpers';
+import { createRequestAs, mustGetTicket, mustOpen, randomId, type Message, type Session } from './helpers';
 
 /**
  * Scenarios 5 and 6, and case T9 of the tenant guard (PR #264): a user of tenant A must not
@@ -25,7 +27,7 @@ async function connectAs(token: string): Promise<Session> {
 }
 
 describe.skipIf(!HAS_CREDENTIALS)('tenant isolation (needs DWMS_TENANT_A_TOKEN)', () => {
-  it('T9 a request topic that does not exist and one of another tenant look the same', async () => {
+  it('T9 (control) a request topic that does not exist answers unknown_topic', async () => {
     const s = await connectAs(TOKEN_A!);
     s.send({
       v: PROTOCOL_VERSION,
@@ -95,6 +97,32 @@ describe.skipIf(!HAS_TWO_TENANTS)('two tenants (needs DWMS_TENANT_A_TOKEN and DW
     b.close();
   });
 });
+
+describe.skipIf(!CAN_CREATE_B_REQUEST)(
+  'T9 against a real request of tenant B (needs both tokens and DWMS_TENANT_B_LOCATION_ID)',
+  () => {
+    /** The reply without the fields that legitimately differ between two subscriptions. */
+    const comparable = ({ request_id: _r, ...rest }: Message) => rest;
+
+    it('A subscribing to the topic of a request that exists in B gets the same reply as for an id that does not exist', async () => {
+      // Created once per run: a location holds one active request (PR #178), so re-running on
+      // the same data gets 409; use a freshly seeded stack.
+      const foreign = await createRequestAs(TOKEN_B!, LOCATION_B!);
+      const s = await connectAs(TOKEN_A!);
+
+      s.send({ v: PROTOCOL_VERSION, type: 'subscribe', request_id: 'real', topics: [`spf_requests/${foreign.id}`] });
+      const real = await s.next((m) => m.type === 'error' && m.request_id === 'real');
+      s.send({ v: PROTOCOL_VERSION, type: 'subscribe', request_id: 'fake', topics: [`spf_requests/${randomId()}`] });
+      const fake = await s.next((m) => m.type === 'error' && m.request_id === 'fake');
+
+      expect(real.code).toBe('unknown_topic');
+      // Field for field: nothing in the answer may tell the two cases apart.
+      expect(comparable(real)).toEqual(comparable(fake));
+      expect(s.received.some((m) => m.type === 'subscribed')).toBe(false);
+      s.close();
+    });
+  },
+);
 
 describe('not yet testable', () => {
   it.todo(

@@ -69,12 +69,10 @@ describe.skipIf(!HAS_CREDENTIALS)('S12 bad messages close with 4400', () => {
     expect(await s.closed()).toBe(CLOSE.badMessage);
   });
 
-  it('a binary frame is rejected (the page: "binary frames are rejected")', async () => {
+  it('a binary frame', async () => {
     const s = await connect();
     s.sendRaw(Buffer.from([0, 1, 2, 3]), true);
-    // The page does not say which close code; the connection must not stay usable.
-    const code = await s.closed();
-    expect(code).not.toBe(CLOSE.normal);
+    expect(await s.closed()).toBe(CLOSE.badMessage);
   });
 });
 
@@ -94,9 +92,12 @@ describe.skipIf(!HAS_CREDENTIALS)('limits', () => {
 
   it(`more than ${LIMITS.maxMessagesPerSecond} messages in one second -> close 4429`, async () => {
     const s = await connect();
-    for (let i = 0; i < LIMITS.maxMessagesPerSecond * 3; i++) {
-      s.send({ v: PROTOCOL_VERSION, type: 'subscribe', request_id: `f${i}`, topics: ['waste_reports'] });
-    }
+    // Build every frame first, then send them in one synchronous loop: no await, so the whole
+    // burst leaves in the same tick and cannot be spread over two seconds on a slow machine.
+    const frames = Array.from({ length: LIMITS.maxMessagesPerSecond * 5 }, (_, i) =>
+      JSON.stringify({ v: PROTOCOL_VERSION, type: 'subscribe', request_id: `f${i}`, topics: ['waste_reports'] }),
+    );
+    for (const frame of frames) s.sendRaw(frame);
     expect(await s.closed()).toBe(CLOSE.rateLimited);
   });
 });
