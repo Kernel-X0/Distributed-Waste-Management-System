@@ -21,11 +21,16 @@ common failures.
 
 ```bash
 curl -s http://localhost:8004/healthz
-# expected: {"status":"ok","service":"realtime"}
+# liveness, expected: {"status":"ok","service":"realtime"}
+
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8004/readyz
+# readiness: 200 when Redis and the issuer keys are reachable, otherwise 503
 ```
 
-A healthy service also reports that Redis is reachable. If `/healthz` answers
-but clients cannot connect, check the gateway upgrade path and Redis.
+`/healthz` only says that the process is running; it stays `200` during a Redis
+outage so that the orchestrator does not restart a healthy process. `/readyz`
+is the one that reports Redis. If `/healthz` answers but clients cannot
+connect, check `/readyz`, the gateway upgrade path and Redis.
 
 ## Symptoms and recovery
 

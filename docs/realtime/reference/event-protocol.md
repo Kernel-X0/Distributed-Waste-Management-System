@@ -16,7 +16,8 @@ they are specified here. The HTTP handshake contract is proposed in
 |---|---|---|
 | `POST /api/v1/realtime/tickets` | Obtain a single-use connection ticket. | `Authorization: Bearer <access token>` |
 | `GET /api/v1/realtime/ws?ticket=<ticket>` | Upgrade to a WebSocket. | The ticket |
-| `GET /healthz` | Liveness: `200 {"status":"ok","service":"realtime"}`. | None |
+| `GET /healthz` | Liveness: `200 {"status":"ok","service":"realtime"}` while the process runs. It does not depend on Redis, so an orchestrator does not restart a healthy process because of an outage elsewhere. | None |
+| `GET /readyz` | Readiness: `200 {"status":"ready"}` when Redis (tickets and streams) and the key set of the token issuer are reachable, otherwise `503 {"status":"not_ready","missing":["redis"]}`. An orchestrator stops routing traffic to a replica that is not ready, without restarting it. | None |
 
 ### Ticket response
 
@@ -40,7 +41,7 @@ exist (see [Close codes](#close-codes)).
 
 ## Message format
 
-Every frame is a UTF-8 JSON text frame (binary frames are rejected). Every
+Every frame is a UTF-8 JSON text frame (a binary frame closes the connection with `4400`). Every
 message has a `type` and the protocol version `v` (currently `1`).
 
 ### Server → client
@@ -59,7 +60,7 @@ message has a `type` and the protocol version `v` (currently `1`).
 
 | `type` | Purpose | Fields |
 |---|---|---|
-| `subscribe` | Start receiving topics. | `request_id`, `topics[]`, optional `resume_from` (an `event_id`) |
+| `subscribe` | Start receiving topics. | `request_id`, `topics[]`, optional `resume_from` (a `stream_id`, the position of the last event you processed) |
 | `unsubscribe` | Stop receiving topics. | `request_id`, `topics[]` |
 | `auth.renew` | Extend the session with a fresh access token. | `request_id`, `access_token` |
 
@@ -157,7 +158,7 @@ All identifiers in the examples are fictional.
 | 1000 | Normal | The client closed the connection. | None |
 | 1001 | Going away | The server is shutting down (deployment). | Reconnect with backoff |
 | 1013 | Try again later | The service is overloaded. | Reconnect with longer backoff |
-| 4400 | Bad message | Invalid JSON, unknown `v`, or message too large. | Fix the client; do not retry blindly |
+| 4400 | Bad message | Invalid JSON, a binary frame, unknown `v`, or message too large. | Fix the client; do not retry blindly |
 | 4401 | Unauthenticated | Session expired or token invalid. | Get a new ticket and reconnect |
 | 4403 | Forbidden | The user lost the right to this channel. | Do not retry; show an error |
 | 4408 | Slow consumer | The send buffer limit was exceeded. | Reconnect and resume |
@@ -215,12 +216,12 @@ Each scenario is written so it can become an automated test.
 | 9 | Reconnect with a position older than the retention window. | `resync_required`. |
 | 10 | Let the session reach its expiry without `auth.renew`. | `auth.expiring`, then close `4401`. |
 | 11 | Send `auth.renew` with a valid new access token. | The session continues. |
-| 12 | Send invalid JSON or a message above the size limit. | Close `4400`. |
+| 12 | Send invalid JSON, a binary frame, an unknown `v`, or a message above the size limit. | Close `4400`. |
 | 13 | Open more connections than the per-user limit. | The excess connection gets `429`. |
 | 14 | A client does not read while many events are published. | Close `4408`; other clients are unaffected. |
 | 15 | Two `realtime` replicas; client on replica A, event consumed by replica B. | The client still receives it (Feature 37). |
 | 16 | Stop one replica during a deployment. | Its clients get `1001` and resume on another replica without loss. |
-| 17 | `GET /healthz`. | `200` with `{"status":"ok","service":"realtime"}`. |
+| 17 | `GET /healthz`, and `GET /readyz` with and without Redis. | `/healthz` always `200` with `{"status":"ok","service":"realtime"}`; `/readyz` `200`, then `503` while Redis is down. |
 
 ## Known gaps
 

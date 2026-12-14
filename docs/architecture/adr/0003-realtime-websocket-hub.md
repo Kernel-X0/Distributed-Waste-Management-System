@@ -58,7 +58,11 @@ marked **[needs confirmation]**.
 - The `realtime` service **does not trust the gateway for identity**: it
   verifies every ticket and token itself (zero-trust, as in ADR-0001).
 - `GET /healthz` is served by the `realtime` service as required by
-  CONTRIBUTING (every service exposes it).
+  CONTRIBUTING (every service exposes it). It is a **liveness** check and does
+  not depend on Redis. `GET /readyz` is a **readiness** check that reports
+  whether Redis and the token issuer's keys are reachable (see the protocol
+  page). The handshake contract of PR #193 only defines `/healthz`;
+  `/readyz` is an addition proposed here.
 
 ![Sequence diagram of the connection: the browser requests a ticket, the realtime service verifies the token and stores the ticket in Redis, the browser opens the WebSocket through the gateway, subscribes, and receives events.](../../realtime/assets/connection-sequence.png)
 
@@ -102,8 +106,8 @@ this service. **[needs confirmation: authentication owner — align
   `event_id` it has seen or whose `version` is not higher than the one it holds.
 - Ordering is guaranteed per entity (through `version`), not across entities or
   topics.
-- After a disconnection the client resumes with the last `event_id` it
-  processed. If the server still holds it, missed events are replayed in order.
+- After a disconnection the client resumes with the `stream_id` of the last
+  event it processed (`event_id` is only used to discard duplicates). If the server still holds it, missed events are replayed in order.
   Otherwise the server sends `resync_required` and the client reloads the
   current state through the REST API and then resumes.
 - This matches the event shape proposed in Discussion #196
