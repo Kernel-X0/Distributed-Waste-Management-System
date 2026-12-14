@@ -74,10 +74,12 @@ client never writes a tenant identifier.
 | Topic | Carries |
 |---|---|
 | `waste_reports` | `waste_report.created`, `waste_report.updated` |
-| `spf_requests` | `spf_request.created`, `spf_request.status_changed` for every request the user may see |
+| `spf_requests` | `request.created`, `request.state_changed` for every request the user may see |
 | `spf_requests/<request_id>` | Same events, one request only |
 
-The event types match the proposal in
+The event types are owned by the producing service. For SPF requests they
+are the ones published by the Requests service (ADR-0004, PR #178:
+`request.created`, `request.state_changed`). Other types follow the proposal in
 [Discussion #196](https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/196)
 and the SPF lifecycle `REQUESTED → ASSIGNED → IN_PROGRESS → COLLECTED` (or
 `REJECTED` / `CANCELLED`). The list will grow with the producers; unknown
@@ -92,7 +94,7 @@ event types must be ignored by clients.
   "topic": "spf_requests",
   "event_id": "0b7d9c1e-3f0a-4f0a-9d2e-5a1b2c3d4e5f",
   "stream_id": "1765526400000-0",
-  "event_type": "spf_request.status_changed",
+  "event_type": "request.state_changed",
   "entity_id": "7c0f3b20-0000-4000-8000-000000000001",
   "version": 4,
   "occurred_at": "2026-12-12T10:00:00Z",
@@ -135,7 +137,18 @@ All identifiers in the examples are fictional.
    can contain events you already received: deduplicate by `event_id`.
 5. If the position is older than the retention window the server answers with
    `resync_required`. Reload the current state through the REST API, then
-   subscribe again without `resume_from`.
+   subscribe again without `resume_from`. To avoid losing changes made between
+   the reload and the new subscription, subscribe first, buffer the events,
+   load the list, then apply the buffer and ignore any event whose `version` is
+   not higher than the one you already hold.
+
+   Which REST call to reload with, per topic:
+
+   | Topic | Reload with |
+   |---|---|
+   | `spf_requests` | The list operation of the Requests service, `GET /v1/api/requests` (proposed in PR #304, to be merged into the Requests contract of PR #178). |
+   | `spf_requests/<request_id>` | `GET` of that request in the Requests service. |
+   | `waste_reports` | The list operation of the Locations API (PR #95). |
 
 ## Close codes
 
@@ -179,9 +192,9 @@ implementation pull request.
 | `REALTIME_SEND_BUFFER_BYTES` | no | `1048576` | Per-connection buffer before the client is closed. |
 | `REALTIME_REPLAY_MAX_EVENTS` | no | `10000` | Stream length kept per tenant. |
 | `REALTIME_REPLAY_WINDOW_SECONDS` | no | `600` | Maximum age of a replayable event. |
-| `AUTH_JWKS_URL` | yes | none | Where to fetch the public keys of the token issuer. |
-| `JWT_ISSUER` | yes | `dwms-auth-service` | Expected `iss` claim. Default follows PR #98; PR #284 documents `dwms-gateway` (unresolved). |
-| `JWT_AUDIENCE` | yes | `dwms-microservices` | Expected `aud` claim. Default follows PR #98; PR #284 documents `dwms-services` (unresolved). |
+| `AUTH_JWKS_URL` | yes | none | Where to fetch the public keys of the token issuer (per Rostant87 on issue #291: `http://gateway:8080/.well-known/jwks.json`). |
+| `JWT_ISSUER` | yes | `dwms-auth-service` | Expected `iss` claim. Value implemented in PR #98 and, since the update of PR #284, documented there too. |
+| `JWT_AUDIENCE` | yes | `dwms-microservices` | Expected `aud` claim. Value implemented in PR #98 and, since the update of PR #284, documented there too. |
 | `REDIS_URL` | yes | `redis://localhost:6379/0` | Ticket store and event streams. |
 | `CORS_ALLOWED_ORIGINS` | yes | dev origins | Also used as the WebSocket `Origin` allow-list. |
 

@@ -69,7 +69,7 @@ marked **[needs confirmation]**.
 1. The client calls `POST /api/v1/realtime/tickets` with its normal
    `Authorization: Bearer <access token>`.
 2. The service verifies the token like every other service (RS256 via JWKS,
-   `iss = dwms-auth-service`, `aud = dwms-microservices`, the values implemented in PR #98; PR #284 documents `dwms-gateway` and `dwms-services`, see the open questions). The service reads both values from configuration, so the final choice changes no code and stores an opaque
+   `iss = dwms-auth-service`, `aud = dwms-microservices`, the values implemented in PR #98 and, since 13 Dec, documented identically in PR #284; the JWKS is served by the gateway at `/.well-known/jwks.json`). The service reads both values from configuration, so the final choice changes no code and stores an opaque
    random ticket (at least 256 bits) in Redis with a **30-second** lifetime,
    bound to the user, role and allowed tenants.
 3. The client opens `wss://<host>/api/v1/realtime/ws?ticket=<ticket>`. The ticket is consumed
@@ -209,9 +209,8 @@ requests)**
 1. Gateway: can the Fastify gateway proxy WebSocket upgrades, and who owns it?
 2. Authentication: names of the tenant and role claims; lifetime of access
    tokens (15 or 60 minutes); machine identity for background services
-   (issue #250); and the `iss` / `aud` values, which differ between the
-   implementation in PR #98 (`dwms-auth-service` / `dwms-microservices`) and
-   the reference in PR #284 (`dwms-gateway` / `dwms-services`).
+   (issue #250). The `iss` / `aud` values are settled: `dwms-auth-service` /
+   `dwms-microservices` (PR #98, and PR #284 after its update of 13 Dec).
 3. Producers: who writes the first events, and in which format? (Discussion
    #196.)
 4. Which URL prefix is final? PR #98 uses `/api/v1/...`; the tenant-guard
