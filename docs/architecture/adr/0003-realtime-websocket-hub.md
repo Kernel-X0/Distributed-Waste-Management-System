@@ -7,7 +7,7 @@
 - **Author:** MALOUM BRICE HAROLD — Software Engineering, ICT University (4th-year Bachelor) · GitHub: [Kernel-X0](https://github.com/Kernel-X0) · Student ID: ICTU20251263
 - **Module:** Feature 36, role DOC. Claim: [Discussion #286](https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/286). Design discussion: [#288](https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/288)
 - **Number:** `0003` is provisional. ADR-0001 (authentication) and ADR-0002 (vector tiles) are referenced in open pull requests but are not on `main` yet; renumber on merge.
-- **Related:** [WebSocket API contract proposal (PR #193)](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/193), [JWT login and refresh (PR #98)](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/98), [Who publishes location events? (Discussion #196)](https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/196), [No machine login for background services (issue #250)](https://github.com/sas-bergson/Distributed-Waste-Management-System/issues/250)
+- **Related:** [WebSocket API contract proposal (PR #193)](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/193), [JWT login and refresh, earlier draft (PR #98, closed 13 Dec); reference: PR #284 and ADR-0001](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/98), [Who publishes location events? (Discussion #196)](https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/196), [No machine login for background services (issue #250)](https://github.com/sas-bergson/Distributed-Waste-Management-System/issues/250)
 
 ## Context
 
@@ -20,7 +20,7 @@ with each other:
 |---|---|
 | Transport | README: "WebSocket (Socket.IO / ws) **or** Server-Sent Events". CONTRIBUTING: Node + `ws`, "`socket.io` (if chosen)". Catalogue: "WebSocket hub". |
 | Path of a client | The README sequence shows both `client ⇄ gateway (HTTPS + WS)` and `realtime ⇄ client` directly. `.env.example` has `REALTIME_SERVICE_URL=http://realtime:8004` (gateway → realtime) and `VITE_REALTIME_URL=ws://localhost:8081` (browser → ?), two different ports. |
-| Authentication | `.env.example` configures a shared `JWT_SECRET` with `HS256` and 60-minute tokens. The authentication work (PR #98) issues **RS256** tokens published through JWKS, with `iss` and `aud` claims, and ADR-0001 states 15-minute access tokens. |
+| Authentication | `.env.example` configures a shared `JWT_SECRET` with `HS256` and 60-minute tokens. The authentication work (PR #98, an earlier draft closed on 13 Dec; Feature 12 is now implemented by its owner and documented in PR #284) issues **RS256** tokens published through JWKS, with `iss` and `aud` claims, and ADR-0001 states 15-minute access tokens. |
 | Event source | The README diagram draws `locations → realtime`, `map → realtime` and `requests → realtime`. Discussion #196 reports that **no service publishes events yet** and no event schema exists under `docs/api/`. |
 | Redis role | CONTRIBUTING: "Pub/Sub backplane". Feature 37 requires **replay** after a reconnect, which plain Pub/Sub cannot provide. |
 | Stickiness | The catalogue marks Feature 36 as `M-sticky`; the Kubernetes manifests (PR #28) use `sessionAffinity: ClientIP`. |
@@ -51,7 +51,7 @@ marked **[needs confirmation]**.
 
 ### D2 — Topology: clients connect through the gateway; realtime validates the token itself
 
-- Public URL: `wss://<host>/api/v1/realtime/ws`, under the same `/api/v1` prefix as the authentication endpoints of PR #98 and as the ticket endpoint below. The gateway proxies the upgrade to the
+- Public URL: `wss://<host>/api/v1/realtime/ws`, under the same `/api/v1` prefix as the authentication endpoints (PR #98 draft, PR #284) and as the ticket endpoint below. The gateway proxies the upgrade to the
   `realtime` service on its internal port (`8004`). The `8081` value in
   `.env.example` is dropped. **[needs confirmation: gateway owner]**
 - The gateway applies the `Origin` allow-list and connection rate limiting.
@@ -69,7 +69,7 @@ marked **[needs confirmation]**.
 1. The client calls `POST /api/v1/realtime/tickets` with its normal
    `Authorization: Bearer <access token>`.
 2. The service verifies the token like every other service (RS256 via JWKS,
-   `iss = dwms-auth-service`, `aud = dwms-microservices`, the values implemented in PR #98 and, since 13 Dec, documented identically in PR #284; the JWKS is served by the gateway at `/.well-known/jwks.json`). The service reads both values from configuration, so the final choice changes no code and stores an opaque
+   `iss = dwms-auth-service`, `aud = dwms-microservices`, the values of the earlier draft PR #98, now documented in PR #284 (the implementation of 12/IMP is not published yet); the JWKS is served by the gateway at `/.well-known/jwks.json`). The service reads both values from configuration, so the final choice changes no code and stores an opaque
    random ticket (at least 256 bits) in Redis with a **30-second** lifetime,
    bound to the user, role and allowed tenants.
 3. The client opens `wss://<host>/api/v1/realtime/ws?ticket=<ticket>`. The ticket is consumed
@@ -210,11 +210,11 @@ requests)**
 2. Authentication: names of the tenant and role claims; lifetime of access
    tokens (15 or 60 minutes); machine identity for background services
    (issue #250). The `iss` / `aud` values are settled: `dwms-auth-service` /
-   `dwms-microservices` (PR #98, and PR #284 after its update of 13 Dec).
+   `dwms-microservices` (PR #284 after its update of 13 Dec, same as the earlier draft PR #98). Re-check them when the 12/IMP pull request appears.
 3. Producers: who writes the first events, and in which format? (Discussion
    #196.)
-4. Which URL prefix is final? PR #98 uses `/api/v1/...`; the tenant-guard
-   test in PR #264 uses `/v1/api/realtime/ws`. This ADR follows PR #98.
+4. Which URL prefix is final? The earlier draft PR #98 and PR #284 use `/api/v1/...`; the tenant-guard
+   test in PR #264 uses `/v1/api/realtime/ws`. This ADR follows `/api/v1`.
 5. Should SSE be added later as a fallback for networks that block WebSockets?
 
 ## Alternatives considered

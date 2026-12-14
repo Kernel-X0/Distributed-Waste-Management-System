@@ -193,8 +193,8 @@ implementation pull request.
 | `REALTIME_REPLAY_MAX_EVENTS` | no | `10000` | Stream length kept per tenant. |
 | `REALTIME_REPLAY_WINDOW_SECONDS` | no | `600` | Maximum age of a replayable event. |
 | `AUTH_JWKS_URL` | yes | none | Where to fetch the public keys of the token issuer (per Rostant87 on issue #291: `http://gateway:8080/.well-known/jwks.json`). |
-| `JWT_ISSUER` | yes | `dwms-auth-service` | Expected `iss` claim. Value implemented in PR #98 and, since the update of PR #284, documented there too. |
-| `JWT_AUDIENCE` | yes | `dwms-microservices` | Expected `aud` claim. Value implemented in PR #98 and, since the update of PR #284, documented there too. |
+| `JWT_ISSUER` | yes | `dwms-auth-service` | Expected `iss` claim. Value documented in PR #284 (Feature 12 reference); re-check against the 12/IMP implementation when it is published. |
+| `JWT_AUDIENCE` | yes | `dwms-microservices` | Expected `aud` claim. Value documented in PR #284 (Feature 12 reference); re-check against the 12/IMP implementation when it is published. |
 | `REDIS_URL` | yes | `redis://localhost:6379/0` | Ticket store and event streams. |
 | `CORS_ALLOWED_ORIGINS` | yes | dev origins | Also used as the WebSocket `Origin` allow-list. |
 
