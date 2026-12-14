@@ -291,6 +291,7 @@ the reasoning and not only the result.
 
 ### AI assistance disclosure
 
-An AI assistant (Claude, Anthropic) helped analyse the repository documents and
-draft this text, in line with the project's AI disclosure rule. The author
-reviewed the content and is responsible for it.
+An AI assistant was used as a drafting aid, as the project's AI disclosure rule
+requires to state. The author checked the content against the repository
+documents and pull requests, ran the strict documentation build, and is
+responsible for it.
